@@ -1,0 +1,7 @@
+---
+- name: Install jamie (macos)
+  community.general.homebrew_cask:
+    name: jamie
+    install_options: appdir=/Applications
+    state: latest
+  when: ansible_distribution == 'MacOSX'
