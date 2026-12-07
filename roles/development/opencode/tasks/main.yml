@@ -5,26 +5,26 @@
     - name: Check if opencode is installed
       ansible.builtin.stat:
         path: /home/{{ ansible_user }}/.opencode/bin/opencode
-      register: opencode
+      register: opencode_binary
 
     - name: Get opencode v2 formula (linux)
       ansible.builtin.uri:
         url: https://raw.githubusercontent.com/anomalyco/homebrew-tap/master/opencode-v2.rb
         return_content: true
       register: opencode_formula
-      when: not opencode.stat.exists
+      when: not opencode_binary.stat.exists
 
     - name: Set opencode version (linux)
       ansible.builtin.set_fact:
         opencode_version: "{{ opencode_formula.content | regex_findall('version \"([^\"]+)\"') | first }}"
-      when: not opencode.stat.exists
+      when: not opencode_binary.stat.exists
 
     - name: Create opencode directory (linux)
       ansible.builtin.file:
         path: /home/{{ ansible_user }}/.opencode/bin
         state: directory
         mode: "0755"
-      when: not opencode.stat.exists
+      when: not opencode_binary.stat.exists
 
     - name: Install opencode (linux)
       ansible.builtin.unarchive:
@@ -32,7 +32,18 @@
         dest: /home/{{ ansible_user }}/.opencode/bin
         remote_src: true
         mode: "0755"
-      when: not opencode.stat.exists
+      when: not opencode_binary.stat.exists
+
+    - name: Install signoz-mcp (linux)
+      become: true
+      ansible.builtin.unarchive:
+        src: https://github.com/SigNoz/signoz-mcp-server/releases/latest/download/signoz-mcp-server_linux_amd64.tar.gz
+        dest: /usr/local/bin
+        include: signoz-mcp-server_linux_amd64/bin/signoz-mcp-server
+        extra_opts: --strip-components=2
+        mode: "0755"
+        remote_src: true
+      when: opencode.mcp.signoz
 
 - name: Install opencode (macos)
   when: ansible_distribution == 'MacOSX'
@@ -46,3 +57,18 @@
       community.general.homebrew:
         name: anomalyco/tap/opencode-v2
         state: latest
+
+    - name: Download signoz-mcp (macos)
+      become: true
+      ansible.builtin.get_url:
+        url: https://github.com/SigNoz/signoz-mcp-server/releases/latest/download/signoz-mcp-server_darwin_arm64.tar.gz
+        dest: /tmp/signoz-mcp-server_darwin_arm64.tar.gz
+        force: true
+        mode: "0644"
+      when: opencode.mcp.signoz
+
+    - name: Extract signoz-mcp (macos)  # noqa: command-instead-of-module
+      become: true
+      ansible.builtin.command: tar -xzf /tmp/signoz-mcp-server_darwin_arm64.tar.gz -C /usr/local/bin --strip-components=2 signoz-mcp-server_darwin_arm64/bin/signoz-mcp-server
+      changed_when: true
+      when: opencode.mcp.signoz

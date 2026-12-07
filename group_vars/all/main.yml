@@ -59,6 +59,10 @@ node:
     - cdktf-cli
     - gatsby-cli
 
+opencode:
+  mcp:
+    signoz: true
+
 python:
   version: 3.11.14
   packages:
