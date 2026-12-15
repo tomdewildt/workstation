@@ -42,6 +42,29 @@
         update_cache: true
         state: latest
 
+    - name: Install the regolith notification socket workaround (linux)
+      become: false
+      block:
+        - name: Ensure the user systemd directory exists
+          ansible.builtin.file:
+            path: ~/.config/systemd/user
+            mode: "0755"
+            state: directory
+
+        - name: Copy the notification socket service
+          ansible.builtin.copy:
+            src: regolith/regolith-notification-link.service
+            dest: ~/.config/systemd/user/regolith-notification-link.service
+            mode: "0644"
+
+        - name: Enable the notification socket service
+          ansible.builtin.systemd_service:
+            name: regolith-notification-link.service
+            scope: user
+            daemon_reload: true
+            enabled: true
+            state: started
+
     - name: Check regolith session (linux)
       ansible.builtin.stat:
         path: /usr/share/wayland-sessions/regolith-wayland.desktop
