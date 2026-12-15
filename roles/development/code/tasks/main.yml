@@ -20,6 +20,12 @@
         update_cache: true
         state: latest
 
+    - name: Run code under xwayland (linux)
+      ansible.builtin.replace:
+        path: /usr/share/applications/com.microsoft.VSCode.desktop
+        regexp: '^Exec=/usr/share/code/code (?!--ozone-platform=x11)'
+        replace: 'Exec=/usr/share/code/code --ozone-platform=x11 '
+
 - name: Install code (macos)
   community.general.homebrew_cask:
     name: visual-studio-code
