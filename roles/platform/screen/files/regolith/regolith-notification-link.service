@@ -1,0 +1,20 @@
+[Unit]
+Description=Restore the socket link used by the Regolith notification panel
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+RemainAfterExit=yes
+# Ilia still uses the shared path, which may be occupied when the daemon starts.
+ExecStart=:/usr/bin/timeout 30s /bin/sh -c '\
+    socket="$1"; legacy="$2"; \
+    while true; do \
+        if [ -S "$socket" ]; then \
+            if [ -S "$legacy" ] && [ "$(readlink -- "$legacy")" = "$socket" ]; then exit 0; fi; \
+            if ln -sT -- "$socket" "$legacy" 2>/dev/null; then exit 0; fi; \
+        fi; \
+        sleep 1; \
+    done' sh %t/rofi_notification_daemon /tmp/rofi_notification_daemon
+
+[Install]
+WantedBy=graphical-session.target
